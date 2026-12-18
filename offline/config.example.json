@@ -1,0 +1,123 @@
+{
+  "_readme": "Example offline configs for terminal/serve/server.py --engine strata --offline --config <file>. Extract ONE profile object into /etc/strata/config.json (e.g. `jq '.profiles.qwen4_ultra_strata_main' offline/config.example.json > /etc/strata/config.json`). Note: server.py does NOT read 'port' from JSON — always pass --port to offline/serve-offline.sh.",
+  "profiles": {
+    "qwen4_ultra_strata_main": {
+      "exe": "/opt/strata/bin/strata",
+      "cwd": "/opt/strata",
+      "arch": "qwen4exp_q4_lite",
+      "model_name": "qwen4-35b-a3b-ultra",
+      "aliases": [
+        "qwen4-35b-a3b"
+      ],
+      "backend": "cuda",
+      "gpu": 0,
+      "host": "127.0.0.1",
+      "tokenizer": "/var/lib/strata/models/qwen4-35b-a3b/main/ultra/pack/tokenizer",
+      "log": "/var/log/strata/strata-qwen4-ultra.log",
+      "lib_dirs": [
+        "/usr/local/cuda/lib64"
+      ],
+      "drafting": "off",
+      "qwen4_mtp": "/var/lib/strata/models/qwen4-35b-a3b/main/ultra/mtp/rt",
+      "qwen4_mtp_mode": "auto",
+      "effort": "high",
+      "thinking": "on",
+      "ui_thinking_written": "on",
+      "env": {
+        "STRATA_PREFILL_CPU_SHARE": "auto"
+      },
+      "args": [
+        "--pack",
+        "/var/lib/strata/models/qwen4-35b-a3b/main/ultra/pack",
+        "--native",
+        "/var/lib/strata/models/qwen4-35b-a3b/main/ultra/Ultra.gguf",
+        "--native-dense-gguf",
+        "/var/lib/strata/models/qwen4-35b-a3b/main/ultra/Ultra.gguf",
+        "--ple-gguf",
+        "/var/lib/strata/models/qwen4-35b-a3b/PLE-Q4.gguf",
+        "--expert-profile",
+        "/var/lib/strata/models/qwen4-35b-a3b/main/ultra/profile.bin",
+        "--ple-io",
+        "ram",
+        "--expert-cache",
+        "auto",
+        "--kv-grow",
+        "--prefill",
+        "4096",
+        "--kv",
+        "int8",
+        "--vision",
+        "--spec",
+        "2",
+        "--max-context",
+        "65536"
+      ],
+      "vision": {
+        "exe": "/opt/strata/bin/strata-vision",
+        "mmproj": "/var/lib/strata/models/qwen4-35b-a3b/main/ultra/vision/mmproj-Qwen4-35B-A3B-Vision.gguf",
+        "model": "/var/lib/strata/models/qwen4-35b-a3b/main/ultra/Ultra.gguf",
+        "gpu": true,
+        "max_tokens": 1024
+      },
+      "open_browser": false,
+      "fit_max_tokens": true
+    },
+    "flash_next_gguf": {
+      "exe": "/opt/strata/bin/strata",
+      "cwd": "/opt/strata",
+      "arch": "qwen4exp",
+      "model_name": "qwen3.8-flash-next-iq3_s",
+      "aliases": [
+        "qwen3.8-flash-next"
+      ],
+      "backend": "cuda",
+      "gpu": 0,
+      "host": "127.0.0.1",
+      "tokenizer": "/var/lib/strata/packs/qwen3.8-flash-next-iq3_s/tokenizer",
+      "log": "/var/log/strata/strata-flash-next.log",
+      "lib_dirs": [
+        "/usr/local/cuda/lib64"
+      ],
+      "drafting": "mtp",
+      "mtp": true,
+      "args": [
+        "--pack",
+        "/var/lib/strata/packs/qwen3.8-flash-next-iq3_s",
+        "--native",
+        "/var/lib/strata/models/qwen3.8-flash-next/Qwen3.8-Flash-Next-IQ3_S-00001-of-00002.gguf",
+        "--ple-gguf",
+        "/var/lib/strata/models/qwen3.8-flash-next/Qwen3.8-Flash-Next-IQ3_S-00002-of-00002.gguf",
+        "--expert-profile",
+        "/opt/strata/repo/terminal/data/expert-profile.bin",
+        "--expert-cache",
+        "auto",
+        "--prefill",
+        "auto",
+        "--ple-io",
+        "ram",
+        "--kv",
+        "int8",
+        "--kv-resident",
+        "32768",
+        "--spec",
+        "4",
+        "--spec-min-p",
+        "0.5",
+        "--mtp",
+        "/var/lib/strata/mtp/rt",
+        "--max-context",
+        "65536",
+        "--vision"
+      ],
+      "vision": {
+        "exe": "/opt/strata/bin/strata-vision",
+        "mmproj": "/var/lib/strata/models/mmproj-BF16.gguf",
+        "model": "/var/lib/strata/models/qwen3.8-flash-next/Qwen3.8-Flash-Next-IQ3_S-00001-of-00002.gguf",
+        "gpu": true,
+        "max_tokens": 1024
+      },
+      "open_browser": false,
+      "fit_max_tokens": true
+    }
+  }
+}

@@ -37,8 +37,7 @@ fi
 # Build real SASS for every listed arch plus PTX virtual arch for the last arch.
 REAL_ARCHS=""
 LAST_ARCH=""
-for arch in ${CUDA_ARCHS//;/ }; do
-  arch="${arch//,/}"
+for arch in ${CUDA_ARCHS//[;,]/ }; do
   [[ -z "$arch" ]] && continue
   REAL_ARCHS="${REAL_ARCHS:+${REAL_ARCHS};}${arch}-real"
   LAST_ARCH="$arch"
@@ -93,6 +92,11 @@ if [[ "$BUILD_VISION" == "1" && -f "$VISION_BUILD_DIR/bin/strata-vision" ]]; the
   install -m 0755 "$VISION_BUILD_DIR/bin/strata-vision" "$OUT_DIR/strata-vision"
 fi
 
+VISION_BUILT=false
+if [[ "$BUILD_VISION" == "1" && -f "$OUT_DIR/strata-vision" ]]; then
+  VISION_BUILT=true
+fi
+
 cat > "$OUT_DIR/BUILD-INFO.json" <<EOF
 {
   "engineVersion": "${ENGINE_VER}",
@@ -100,9 +104,31 @@ cat > "$OUT_DIR/BUILD-INFO.json" <<EOF
   "cudaVersion": "${CUDA_VER}",
   "cudaArchitectures": "${CMAKE_ARCH_ARG}",
   "portable": "${PORTABLE_FLAG}",
-  "visionBuilt": $( [[ "$BUILD_VISION" == "1" && -f "$OUT_DIR/strata-vision" ]] && echo true || echo false ),
+  "visionBuilt": ${VISION_BUILT},
   "builtAtUtc": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 }
+EOF
+
+# Also write upstream-compatible BUILD.json beside `strata` so serve/kqp_default.py,
+# strata_control/vision_reader.py, and tools/strata_bench.py recognize the build metadata.
+VISION_JSON=""
+if [[ "$VISION_BUILT" == "true" ]]; then
+  VISION_JSON=", \"vision_archs\": \"${CUDA_ARCHS}\""
+fi
+WINDOW_MAX_T="$(printf '%s\n' ${STRATA_CMAKE_EXTRA:-} | sed -n 's/^-DSTRATA_WINDOW_MAX_T\(:STRING\)\{0,1\}=\([0-9][0-9]*\)$/\2/p' | tail -n 1)"
+WINDOW_JSON=""
+if [[ -n "$WINDOW_MAX_T" ]]; then
+  WINDOW_JSON=", \"verify_max_t\": ${WINDOW_MAX_T}"
+fi
+if command -v python3 >/dev/null 2>&1 && [[ -f "$REPO_ROOT/tools/packaging/kqp_fix.py" ]]; then
+  KQP_FIX="$(python3 "$REPO_ROOT/tools/packaging/kqp_fix.py" cuda --repo "$REPO_ROOT" 2>/dev/null || true)"
+  if [[ -n "$KQP_FIX" ]]; then
+    WINDOW_JSON="${WINDOW_JSON}, \"kqp_fix\": ${KQP_FIX}"
+  fi
+fi
+PORTABLE_BOOL="$( [[ "$PORTABLE_FLAG" == "ON" ]] && echo true || echo false )"
+cat > "$OUT_DIR/BUILD.json" <<EOF
+{"version": "${ENGINE_VER}", "source": "offline/build-sm120.sh", "archs": "${CUDA_ARCHS}", "cuda": "${CUDA_VER}", "portable": ${PORTABLE_BOOL}${VISION_JSON}${WINDOW_JSON}}
 EOF
 
 echo "[offline-build] done: $OUT_DIR"

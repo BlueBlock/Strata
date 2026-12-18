@@ -1,0 +1,67 @@
+# Generic systemd unit template for offline Strata serving (Linux CUDA sm_120).
+# Copy to /etc/systemd/system/strata-offline.service, adjust paths/host/port, then:
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now strata-offline.service
+
+[Unit]
+Description=Strata Offline Local Inference Server (CUDA sm_120)
+After=local-fs.target network.target
+
+[Service]
+Type=simple
+User=strata
+Group=strata
+SupplementaryGroups=video
+WorkingDirectory=/opt/strata
+
+# Python runtime and CUDA library paths
+Environment=PYTHON_BIN=/opt/strata/venv/bin/python3
+Environment=CUDA_HOME=/usr/local/cuda
+Environment=LD_LIBRARY_PATH=/opt/strata/bin:/usr/local/cuda/lib64
+
+# Strict zero-phone-home / offline enforcement (also set by serve-offline.sh)
+Environment=HF_HUB_OFFLINE=1
+Environment=TRANSFORMERS_OFFLINE=1
+Environment=HF_HUB_DISABLE_TELEMETRY=1
+Environment=DO_NOT_TRACK=1
+Environment=PIP_NO_INDEX=1
+Environment=PIP_DISABLE_PIP_VERSION_CHECK=1
+Environment=STRATA_OFFLINE=1
+Environment=STRATA_NO_UPDATE_CHECK=1
+Environment=STRATA_NO_PRESET=1
+
+# Optional: put STRATA_API_KEY=... or STRATA_ALLOWED_HOSTS=... in a root-owned 0640 env file
+# EnvironmentFile=-/etc/strata/strata.env
+
+# Note: server.py ignores "port" in config.json; always pass --port explicitly.
+# Serve-offline.sh enforces `--engine strata --offline`.
+# For trusted LAN access, change --host to 0.0.0.0 and either set STRATA_API_KEY
+# via EnvironmentFile or pass --no-api-key (with allowed_hosts if behind a reverse proxy).
+ExecStart=/opt/strata/repo/offline/serve-offline.sh \
+  --config /etc/strata/config.json \
+  --host 127.0.0.1 \
+  --port 8080 \
+  --shutdown-timeout 30
+
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=60
+
+# Required for --ple-io ram (mlock) and CUDA page-locked host expert arenas
+LimitMEMLOCK=infinity
+LimitNOFILE=65536
+
+# Process hardening (non-root, read-only rootfs except state/log/shm paths)
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/log/strata /var/lib/strata /dev/shm
+
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
